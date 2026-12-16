@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" 
+    content="width=device-width, initial-scale=1.0">
+    <title>Kraynor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="setup-screen" class="setup-screen hidden">
+        <div class="setup-orb setup-orb-one"></div>
+        <div class="setup-orb setup-orb-two"></div>
+        <section class="setup-card" aria-labelledby="setup-title">
+            <div class="setup-brand">
+                <img class="setup-logo" src="assets/kraynor-logo.jpg" alt="Logo de KRAYNOR Launcher">
+                <div>
+                    <span>WELCOME TO</span>
+                    <h1 id="setup-title">KRAYNOR</h1>
+                </div>
+            </div>
+            <p id="setup-subtitle" class="setup-subtitle">Prepara tu experiencia antes del primer lanzamiento.</p>
+
+            <div class="setup-grid">
+                <label class="setup-field">
+                    <span id="setup-language-label">Idioma</span>
+                    <select id="setup-language">
+                        <option value="es">Español</option>
+                        <option value="en">English</option>
+                        <option value="pt">Português</option>
+                    </select>
+                </label>
+                <label class="setup-field">
+                    <span id="setup-profile-label">Tipo de instalación</span>
+                    <select id="setup-profile">
+                        <option value="recommended">Recomendada · Todo incluido</option>
+                        <option value="gaming">Gaming · Rendimiento y mods</option>
+                        <option value="minimal">Mínima · Solo lo esencial</option>
+                    </select>
+                </label>
+                <label class="setup-field setup-path-field">
+                    <span id="setup-path-label">Carpeta de instalación</span>
+                    <input id="setup-path" type="text" autocomplete="off" spellcheck="false">
+                </label>
+            </div>
+
+            <div class="setup-components" id="setup-components">
+                <label><input type="checkbox" value="minecraft" checked> <span data-setup-component="minecraft">Minecraft y Java</span></label>
+                <label><input type="checkbox" value="mods" checked> <span data-setup-component="mods">Mods y Modrinth</span></label>
+                <label><input type="checkbox" value="music" checked> <span data-setup-component="music">Biblioteca musical</span></label>
+                <label><input type="checkbox" value="servers" checked> <span data-setup-component="servers">Servidores locales</span></label>
+                <label><input type="checkbox" value="profiles" checked> <span data-setup-component="profiles">Perfiles e instancias</span></label>
+            </div>
+
+            <div class="setup-actions">
+                <button type="button" id="setup-open-folder" class="secondary-btn">Abrir carpeta</button>
+                <button type="button" id="setup-install-btn" class="install-btn">Instalar KRAYNOR</button>
+            </div>
+            <div id="setup-status" class="setup-status" role="status"></div>
+        </section>
+    </div>
+    <!-- BANNER DE ACTUALIZACIÓN DEL LAUNCHER -->
+    <div id="update-banner" class="update-banner hidden">
+        <div>
+            <strong id="update-title">Nueva versión disponible</strong>
+            <span id="update-notes">Las actualizaciones se instalan automáticamente cuando Minecraft está cerrado.</span>
+            <div id="update-progress-box" class="update-progress hidden">
+                <span id="update-progress-status">Preparando actualización...</span>
+                <div class="update-progress-track">
+                    <div id="update-progress-fill" class="update-progress-fill"></div>
+                </div>
+                <strong id="update-progress-percent">0%</strong>
+            </div>
+        </div>
+        <button type="button" id="update-now-btn" class="update-btn" onclick="triggerLauncherUpdate()">Actualizar ahora</button>
+    </div>
+
+    <div class="app-container">
+        <!-- BARRA LATERAL CON SCROLL INTERNO Y PIE FIJO -->
+        <aside class="sidebar">
+            <div class="logo">
+                <img class="logo-icon" src="assets/kraynor-logo.jpg" alt="Logo de KRAYNOR Launcher">
+                <div>
+                    <h2>KRAYNOR</h2>
+                    <span>LAUNCHER</span>
+                </div>
+            </div>
+            <div class="sidebar-top-meta">
+                <span id="sidebar-version-top">v2.3.1</span>
+                <span id="sidebar-top-author">Creado por Yoav</span>
+            </div>
+
+            <nav class="nav-scroll" tabindex="0" aria-label="Pestañas del launcher; usa las flechas para desplazarte">
+                <button type="button" class="nav-btn" data-tab="servidores" onclick="switchTab('servidores', this)"><span class="nav-glyph" aria-hidden="true">◈</span><span class="nav-label">Servidores</span></button>
+                <button type="button" class="nav-btn active" data-tab="inicio" onclick="switchTab('inicio', this)"><span class="nav-glyph" aria-hidden="true">⌂</span><span class="nav-label">Inicio</span></button>
+                <button type="button" class="nav-btn" data-tab="instancias" onclick="switchTab('instancias', this)"><span class="nav-glyph" aria-hidden="true">▦</span><span class="nav-label">Instancias</span></button>
+                <button type="button" class="nav-btn" data-tab="modrinth" onclick="switchTab('modrinth', this)"><span class="nav-glyph" aria-hidden="true">⌕</span><span class="nav-label">Modrinth</span></button>
+                <button type="button" class="nav-btn" data-tab="biblioteca" onclick="switchTab('biblioteca', this)">
+                    <span class="nav-glyph" aria-hidden="true">▤</span>
+                    <span class="nav-label">Biblioteca</span>
+                </button>
+                <button type="button" class="nav-btn" data-tab="skins" onclick="switchTab('skins', this)"><span class="nav-glyph" aria-hidden="true">◉</span><span class="nav-label">Skins &amp; Aspecto</span></button>
+                <button type="button" class="nav-btn" data-tab="amigos" onclick="switchTab('amigos', this)"><span class="nav-glyph" aria-hidden="true">♧</span><span class="nav-label">Amigos</span></button>
+                <button type="button" class="nav-btn" data-tab="sugerencias" onclick="switchTab('sugerencias', this)"><span class="nav-glyph" aria-hidden="true">✦</span><span class="nav-label">Sugerencias</span></button>
+                <button type="button" id="admin-nav-btn" class="nav-btn hidden" data-tab="administracion" onclick="switchTab('administracion', this)"><span class="nav-glyph" aria-hidden="true">⚙</span><span class="nav-label">Administración</span></button>
+                <button type="button" class="nav-btn" data-tab="musica" onclick="switchTab('musica', this)"><span class="nav-glyph" aria-hidden="true">♪</span><span class="nav-label">Biblioteca musical</span></button>
+            </nav>
+
+            <div class="account-box">
+                <div class="profile-preview">
+                    <img id="sidebar-avatar" src="https://mc-heads.net/avatar/Steve/40" alt="Avatar">
+                    <div>
+                        <strong id="sidebar-nick">Jugador123</strong>
+                        <span id="sidebar-badge" class="badge-offline">No-Premium</span>
+                    </div>
+                </div>
+                <select id="account-mode" title="Modo de Cuenta" onchange="updateProfileUI()">
+                    <option value="offline">No-Premium (Offline)</option>
+                    <option value="premium" disabled>Premium (Microsoft) · No disponible</option>
+                </select>
+                <input type="text" id="username" placeholder="Tu Nickname..." value="Jugador123" aria-label="Nickname de usuario" oninput="updateProfileUI()">
+                <button type="button" id="login-btn" class="login-btn" onclick="loginUser()">Iniciar sesión</button>
+                <span id="session-status" class="session-status">Sesión no guardada</span>
+            </div>
+
+            <div class="sidebar-footer">
+                <span id="launcher-version-tag">v2.3.1</span>
+                <span id="sidebar-footer-author">Creado por Yoav</span>
+            </div>
+        </aside>
+
+        <!-- PANEL CENTRAL -->
+        <main class="main-content" tabindex="0" aria-label="Contenido del launcher; usa las flechas para desplazarte">
+            <!-- ESQUINA SUPERIOR CON VERSIÓN Y AUTOR -->
+            <div class="topbar-meta">
+                <span id="topbar-version" class="meta-chip">Launcher v2.3.1</span>
+                <span id="topbar-author" class="meta-author">Creado por Yoav</span>
+                <span id="update-check-status" class="update-check-status" role="status" aria-live="polite">Busca actualizaciones cada 2 min mientras está abierto</span>
+                <button type="button" id="check-updates-btn" class="secondary-btn update-check-btn" onclick="checkUpdatesAutomatically(true)">Buscar actualización</button>
+                <button type="button" class="tutorial-open-btn" onclick="showTutorial()">Tutorial</button>
+            </div>
+
+            <!-- VISTA: INICIO -->
+            <div id="tab-inicio" class="tab-view active">
+                <div class="home-grid">
+                    <div class="home-left">
+                        <section class="hero-banner">
+                            <div class="hero-overlay">
+                                <span class="hero-pill">LISTO PARA JUGAR · VERSIONES ACTUALIZADAS</span>
+                                <h1>Explora, Moddea y Juega Sin Límites</h1>
+                                <div class="version-controls">
+                                    <select id="mc-version" title="Versión de Minecraft">
+                                        <option value="26.4">Minecraft 26.4</option>
+                                        <option value="1.21.4">Minecraft 1.21.4</option>
+                                        <option value="1.8.9">Minecraft 1.8.9</option>
+                                    </select>
+                                    <select id="mc-loader" title="Cargador de mods">
+                                        <option value="vanilla">Vanilla</option>
+                                        <option value="fabric">Fabric</option>
+                                        <option value="forge">Forge</option>
+                                        <option value="neoforge">NeoForge</option>
+                                        <option value="quilt">Quilt</option>
+                                    </select>
+                                    <div class="ram-control">
+                                        <span>RAM: <strong id="ram-val">4</strong> GB</span>
+                                        <input type="range" id="ram-slider" min="2" max="16" value="4" aria-label="Memoria RAM en GB">
+                                    </div>
+                                </div>
+                                <p class="helper-text" id="loader-help">El launcher instalará el cargador elegido al iniciar por primera vez.</p>
+
+                                <button type="button" id="play-btn" onclick="startGame()">
+                                    <span id="play-btn-label">JUGAR AHORA</span>
+                                    <img class="play-btn-arrow" src="assets/arrow-right.png" alt="" aria-hidden="true">
+                                </button>
+
+                                <div id="download-box" class="download-box hidden">
+                                    <div class="download-info">
+                                        <span id="download-status">Preparando archivos...</span>
+                                        <strong id="download-percent">0%</strong>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div id="progress-fill" class="progress-fill"></div>
+                                    </div>
+                                </div>
+                                <p id="status-text">Selecciona versión y presiona Jugar</p>
+                            </div>
+                        </section>
+
+                        <section class="modrinth-section">
+                            <div class="section-header">
+                                <h3>Destacados en Modrinth</h3>
+                                <button type="button" class="secondary-btn" onclick="switchTab('modrinth', document.querySelector('[data-tab=&quot;modrinth&quot;]'))">Explorar todos</button>
+                            </div>
+                            <div id="home-mods-grid" class="mods-grid"></div>
+                        </section>
+                        <section class="game-hub panel-card">
+                            <div>
+                                <h3>Herramientas para Minecraft</h3>
+                                <p class="helper-text">Accesos directos a recursos oficiales para personalizar Minecraft Java.</p>
+                            </div>
+                            <div class="optifine-row">
+                                <span><strong>OptiFine</strong><small>OptiFine requiere su instalador oficial; no se instala automáticamente desde aquí.</small></span>
+                                <button type="button" class="secondary-btn" onclick="openOfficialGame('optifine')">Descargas oficiales</button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="right-panel">
+                        <div class="panel-card">
+                            <h4>Entrada Rápida a Servidores</h4>
+                            <p class="helper-text">Haz clic en Entrar para abrir Minecraft directo en ese servidor:</p>
+                            <div class="server-list">
+                                <div class="server-item">
+                                    <div>
+                                        <strong>UniversoCraft</strong>
+                                        <small>mc.universocraft.com</small>
+                                    </div>
+                                    <button type="button" class="mini-play-btn" onclick="startGame('mc.universocraft.com')">Entrar</button>
+                                </div>
+                                <div class="server-item">
+                                    <div>
+                                        <strong>Hycraft</strong>
+                                        <small>mc.hycraft.us</small>
+                                    </div>
+                                    <button type="button" class="mini-play-btn" onclick="startGame('mc.hycraft.us')">Entrar</button>
+                                </div>
+                                <div class="server-item">
+                                    <div>
+                                        <strong>Librecraft</strong>
+                                        <small>librecraft.juegos</small>
+                                    </div>
+                                    <button type="button" class="mini-play-btn" onclick="startGame('librecraft.juegos')">Entrar</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="panel-card">
+                            <h4>Aspecto Activo</h4>
+                            <div class="skin-mini-card">
+                                <img id="home-skin-body" src="https://mc-heads.net/body/Steve/90" alt="Vista previa de skin">
+                                <div>
+                                    <strong id="home-skin-name">Jugador123</strong>
+                                    <p class="helper-text">Personaliza tu skin con 1 clic.</p>
+                                    <button type="button" class="secondary-btn" onclick="switchTab('skins', document.querySelector('[data-tab=&quot;skins&quot;]'))">Cambiar Skin</button>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+
+            <!-- VISTA: SERVIDORES -->
+            <div id="tab-servidores" class="tab-view">
+                <div class="section-header">
+                    <h3>Crear y Localizar Servidores</h3>
+                </div>
+
+                <div class="servers-layout">
+                    <div class="panel-card">
+                        <h4>Crear Servidor en tu PC</h4>
+                        <div class="form-row">
+                            <input type="text" id="new-srv-name" placeholder="Nombre del servidor..." aria-label="Nombre del servidor">
+                            <input type="number" id="new-srv-ram" class="input-ram" min="1" max="16" value="3" aria-label="RAM del servidor">
+                        </div>
+                        <div class="form-row">
+                            <select id="new-srv-version" aria-label="Versión de Minecraft para el servidor"></select>
+                            <select id="new-srv-type" aria-label="Distribución del servidor">
+                                <option value="vanilla">Vanilla oficial</option>
+                                <option value="paper">Paper</option>
+                                <option value="purpur">Purpur</option>
+                                <option value="fabric">Fabric</option>
+                                <option value="forge">Forge</option>
+                                <option value="neoforge">NeoForge</option>
+                                <option value="spigot">Spigot (compila con BuildTools)</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <input type="number" id="new-srv-port" class="input-ram" value="25565" min="1" max="65535" aria-label="Puerto del servidor">
+                            <select id="new-srv-online" title="Modo de cuentas">
+                                <option value="false">No-Premium (LAN/Offline)</option>
+                                <option value="true">Premium (Online)</option>
+                            </select>
+                        </div>
+                        <details class="server-advanced-options">
+                            <summary>Opciones avanzadas del mundo</summary>
+                            <p class="helper-text">Configura el mundo antes de crearlo. La distancia de chunks afecta el rendimiento y la RAM necesaria.</p>
+                            <div class="server-settings-grid">
+                                <label class="server-setting server-motd-setting">Plantilla rápida
+                                    <select id="server-preset" onchange="applyServerPreset(this.value)">
+                                        <option value="custom">Personalizada</option>
+                                        <option value="survival">Supervivencia clásica</option>
+                                        <option value="creative">Creativo para construir</option>
+                                        <option value="peaceful">Exploración pacífica</option>
+                                        <option value="pvp">PvP competitivo</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Modo de juego
+                                    <select id="server-gamemode">
+                                        <option value="survival">Supervivencia</option>
+                                        <option value="creative">Creativo</option>
+                                        <option value="adventure">Aventura</option>
+                                        <option value="spectator">Espectador</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Dificultad
+                                    <select id="server-difficulty">
+                                        <option value="peaceful">Pacífica</option>
+                                        <option value="easy">Fácil</option>
+                                        <option value="normal" selected>Normal</option>
+                                        <option value="hard">Difícil</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Máximo de jugadores
+                                    <input id="server-max-players" type="number" min="1" max="1000" value="20">
+                                </label>
+                                <label class="server-setting">Protección de aparición (bloques)
+                                    <input id="server-spawn-protection" type="number" min="0" max="1000" value="16">
+                                </label>
+                                <label class="server-setting">Distancia de visión (chunks)
+                                    <input id="server-view-distance" type="number" min="2" max="32" value="10">
+                                </label>
+                                <label class="server-setting">Distancia de simulación (chunks)
+                                    <input id="server-simulation-distance" type="number" min="2" max="32" value="10">
+                                </label>
+                                <label class="server-setting">Combate entre jugadores
+                                    <select id="server-pvp">
+                                        <option value="true" selected>Sí</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Permitir el Nether
+                                    <select id="server-allow-nether">
+                                        <option value="true" selected>Sí</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Permitir volar
+                                    <select id="server-allow-flight">
+                                        <option value="false" selected>No</option>
+                                        <option value="true">Sí</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Modo extremo (Hardcore)
+                                    <select id="server-hardcore">
+                                        <option value="false" selected>No</option>
+                                        <option value="true">Sí</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Generar estructuras
+                                    <select id="server-generate-structures">
+                                        <option value="true" selected>Sí</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting">Bloques de comandos
+                                    <select id="server-command-blocks">
+                                        <option value="false" selected>Desactivados</option>
+                                        <option value="true">Activados</option>
+                                    </select>
+                                </label>
+                                <label class="server-setting server-motd-setting">Semilla del mundo (opcional)
+                                    <input id="server-level-seed" type="text" maxlength="64" placeholder="Vacío = semilla aleatoria">
+                                </label>
+                                <label class="server-setting server-motd-setting">Descripción del servidor
+                                    <input id="server-motd" type="text" maxlength="59" value="Mi servidor de Minecraft" placeholder="Texto que verán los jugadores">
+                                </label>
+                            </div>
+                        </details>
+                        <div class="form-row">
+                            <select id="new-srv-access" aria-label="Modo de conexión" onchange="updateServerAccessFields()">
+                                <option value="lan">Solo red local (LAN)</option>
+                                <option value="manual">IP pública o dominio</option>
+                                <option value="duckdns">Dominio gratuito DuckDNS</option>
+                            </select>
+                            <button type="button" id="detect-local-ip-btn" class="secondary-btn" onclick="loadLocalServerIp()">Detectar IP local</button>
+                            <button type="button" id="show-public-ip-btn" class="secondary-btn" onclick="loadPublicServerIp()">Mostrar IP pública</button>
+                        </div>
+                        <p id="local-server-ip" class="helper-text">IP local: pendiente de detectar.</p>
+                        <div class="server-address-panel">
+                            <label class="server-address-field">
+                                Dirección local para compartir
+                                <input id="local-server-address" type="text" readonly placeholder="Detecta la IP local para verla aquí" aria-label="Dirección local del servidor">
+                            </label>
+                            <button type="button" id="copy-local-server-address-btn" class="secondary-btn" onclick="copyServerAddress('local')" disabled>Copiar dirección local</button>
+                            <div id="public-server-address-row" class="server-public-address hidden">
+                                <label class="server-address-field">
+                                    Dirección pública
+                                    <input id="public-server-address" type="text" readonly aria-label="Dirección pública del servidor">
+                                </label>
+                                <button type="button" id="copy-public-server-address-btn" class="secondary-btn" onclick="copyServerAddress('public')" disabled>Copiar dirección pública</button>
+                            </div>
+                            <div id="created-server-address-row" class="server-public-address hidden">
+                                <label class="server-address-field">
+                                    Dirección del último servidor creado
+                                    <input id="created-server-address" type="text" readonly aria-label="Dirección del último servidor creado">
+                                </label>
+                                <button type="button" id="copy-created-server-address-btn" class="secondary-btn" onclick="copyServerAddress('created')" disabled>Copiar dirección</button>
+                            </div>
+                            <p id="server-address-status" class="helper-text" role="status" aria-live="polite">La dirección local solo funciona en tu misma red.</p>
+                            <p class="helper-text">La IP pública se consulta únicamente al pulsar el botón y no se guarda. Para conexiones desde Internet configura el reenvío del puerto TCP y el firewall; CGNAT puede impedir conexiones entrantes.</p>
+                        </div>
+                        <div id="server-manual-fields" class="form-row hidden">
+                            <input type="text" id="new-srv-public-address" placeholder="IP pública o dominio (sin puerto)" aria-label="IP pública o dominio">
+                        </div>
+                        <div id="duckdns-fields" class="form-row hidden">
+                            <input type="text" id="new-srv-duckdns-domain" placeholder="Tu subdominio DuckDNS" aria-label="Subdominio DuckDNS">
+                            <input type="password" id="new-srv-duckdns-token" placeholder="Token DuckDNS" aria-label="Token DuckDNS" autocomplete="new-password">
+                            <button type="button" id="update-duckdns-btn" class="secondary-btn" onclick="updateDuckDns()">Actualizar DuckDNS</button>
+                        </div>
+                        <p class="helper-text">El token de DuckDNS solo se usa al actualizar y no se guarda. Para compartir el servidor, incluye su puerto (normalmente 25565) y reenvíalo en tu router.</p>
+                        <div class="form-row">
+                            <button type="button" id="create-local-server-btn" class="install-btn" onclick="createServerInPc()">Crear Servidor</button>
+                            <button type="button" id="refresh-local-servers-btn" class="secondary-btn" onclick="refreshLocalServers()">Actualizar lista</button>
+                        </div>
+                        <p id="create-srv-status" class="helper-text">El launcher instalará la distribución elegida en /local_servers.</p>
+                        <div id="local-servers-list" class="server-list"></div>
+                    </div>
+
+                    <div class="panel-card">
+                        <h4>Localizar Servidor</h4>
+                        <p class="helper-text">Comprueba la conexión a una IP y puerto específicos. El barrido automático de red está deshabilitado.</p>
+                        <div class="form-row">
+                            <input type="text" id="ping-host-input" placeholder="127.0.0.1 o IP/dominio" value="127.0.0.1" aria-label="IP o host del servidor">
+                            <input type="number" id="ping-port-input" class="input-ram" value="25565" min="1" max="65535" aria-label="Puerto del servidor">
+                        </div>
+                        <div class="form-row">
+                            <button type="button" class="secondary-btn" onclick="pingSingleServer()">Probar IP</button>
+                            <button type="button" class="install-btn" disabled>Escanear PC y Red</button>
+                        </div>
+                        <p id="scan-summary" class="helper-text">Listo para comprobar una IP.</p>
+                        <div id="found-servers-list" class="server-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: INSTANCIAS -->
+            <div id="tab-instancias" class="tab-view">
+                <div class="section-header">
+                    <h3>Instancias y Perfiles</h3>
+                    <div class="search-controls">
+                        <input type="search" id="instance-search" placeholder="Filtrar por nombre o versión..." aria-label="Buscar instancias" oninput="renderInstances()">
+                        <select id="instance-loader-filter" aria-label="Filtrar instancias por cargador" onchange="renderInstances()">
+                            <option value="all">Todos los cargadores</option>
+                            <option value="vanilla">Vanilla</option>
+                            <option value="fabric">Fabric</option>
+                            <option value="forge">Forge</option>
+                            <option value="neoforge">NeoForge</option>
+                            <option value="quilt">Quilt</option>
+                        </select>
+                        <select id="instance-sort" aria-label="Ordenar instancias" onchange="renderInstances()">
+                            <option value="recent">Más recientes</option>
+                            <option value="name">Nombre A-Z</option>
+                            <option value="version">Versión</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <input type="text" id="inst-name" placeholder="Nombre (ej. Survival Técnico)" aria-label="Nombre de instancia">
+                    <select id="inst-version" title="Versión de instancia">
+                        <option value="26.4">26.4</option>
+                        <option value="1.21.4">1.21.4</option>
+                        <option value="1.8.9">1.8.9</option>
+                    </select>
+                    <select id="inst-loader" title="Cargador de la instancia">
+                        <option value="vanilla">Vanilla</option>
+                        <option value="fabric">Fabric</option>
+                        <option value="forge">Forge</option>
+                        <option value="neoforge">NeoForge</option>
+                        <option value="quilt">Quilt</option>
+                    </select>
+                    <input type="number" id="inst-ram" class="input-ram" min="2" max="16" value="4" aria-label="RAM de instancia">
+                    <button type="button" class="install-btn" onclick="addInstance()">Crear Instancia</button>
+                </div>
+                <p id="instance-status" class="helper-text" role="status" aria-live="polite"></p>
+                <div id="instances-list" class="cards-list"></div>
+            </div>
+
+            <!-- VISTA: MODRINTH -->
+            <div id="tab-modrinth" class="tab-view">
+                <div class="section-header">
+                    <h3>Explorar Modrinth</h3>
+                    <div class="search-controls">
+                        <select id="modrinth-type" title="Tipo de contenido Modrinth" onchange="searchMods()">
+                            <option value="mod">Mods</option>
+                            <option value="modpack">Modpacks</option>
+                            <option value="shader">Shaders</option>
+                        </select>
+                        <input type="text" id="mod-search" placeholder="Buscar (ej. Sodium, Iris, Create)..." onkeyup="if(event.key==='Enter') searchMods()" aria-label="Buscar en Modrinth">
+                    </div>
+                </div>
+                <div id="mods-grid" class="mods-grid"></div>
+            </div>
+
+            <!-- VISTA: BIBLIOTECA -->
+            <div id="tab-biblioteca" class="tab-view">
+                <div class="section-header">
+                    <h3>Biblioteca de Mods Instalados</h3>
+                    <div class="search-controls">
+                        <button type="button" id="import-local-mod-btn" class="install-btn" onclick="importLocalMod()">Importar mod .jar</button>
+                        <button type="button" class="secondary-btn" onclick="loadLibrary()">Actualizar lista</button>
+                    </div>
+                </div>
+                <p id="local-mod-status" class="helper-text" role="status" aria-live="polite">Agrega mods .jar guardados en tu PC. Se copiarán a tu biblioteca local; no se suben a Internet. Comprueba que sean compatibles con la versión y el loader seleccionados.</p>
+                <div id="library-list" class="cards-list"></div>
+            </div>
+
+            <!-- VISTA: SKINS -->
+            <div id="tab-skins" class="tab-view">
+                <div class="section-header">
+                    <h3>Gestor de Skins</h3>
+                </div>
+                <div class="skin-studio">
+                    <div class="skin-stage">
+                        <img id="studio-skin-body" src="https://mc-heads.net/body/Steve/150" alt="Modelo de Skin">
+                        <span id="skin-feedback" class="helper-text">Vista previa actual</span>
+                    </div>
+                    <div class="skin-actions">
+                        <div class="panel-card">
+                            <h4>Opción 1: Subir archivo PNG desde tu PC</h4>
+                            <p class="helper-text">Elige cualquier textura de skin (.png) y se guardará para tu perfil.</p>
+                            <button type="button" class="install-btn" onclick="uploadLocalSkin()">Seleccionar Archivo .PNG</button>
+                        </div>
+
+                        <div class="panel-card">
+                            <h4>Opción 2: Clonar Skin de un Jugador</h4>
+                            <p class="helper-text">Escribe el nickname de cualquier cuenta para importar su skin al instante.</p>
+                            <div class="form-row">
+                                <input type="text" id="clone-nick-input" placeholder="Ej. Dream, ElRichMC..." aria-label="Nickname a copiar">
+                                <button type="button" class="install-btn" onclick="clonePlayerSkin()">Aplicar Skin</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: AMIGOS ONLINE -->
+            <div id="tab-amigos" class="tab-view">
+                <div class="section-header">
+                    <h3>Amigos online</h3>
+                    <button type="button" class="secondary-btn" id="refresh-social-btn" onclick="refreshSocialData()">Actualizar</button>
+                </div>
+                <p id="social-config-status" class="helper-text" role="status">Comprobando configuración de Amigos...</p>
+
+                <section id="social-login-panel" class="panel-card social-login-panel">
+                    <h4>Cuenta social del launcher</h4>
+                    <p class="helper-text">Es una cuenta de KRAYNOR, independiente de tu cuenta de Minecraft. No uses aquí tu contraseña de Microsoft.</p>
+                    <div class="social-auth-grid">
+                        <input type="text" id="social-signup-username" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="Nickname (3-16 caracteres)" aria-label="Nickname para Amigos" autocomplete="username" autocapitalize="off" spellcheck="false">
+                        <input type="text" id="social-signup-display" maxlength="32" placeholder="Nombre para mostrar (opcional)" aria-label="Nombre para mostrar">
+                        <input type="email" id="social-email" placeholder="Correo electrónico" aria-label="Correo de Amigos" autocomplete="email">
+                        <input type="password" id="social-password" placeholder="Contraseña (mínimo 8 caracteres)" aria-label="Contraseña de Amigos" autocomplete="current-password">
+                    </div>
+                    <div class="form-row">
+                        <button type="button" id="social-signup-btn" class="secondary-btn" onclick="socialSignUp()">Crear cuenta</button>
+                        <button type="button" id="social-login-btn" class="install-btn" onclick="socialLogin()">Iniciar sesión</button>
+                    </div>
+                </section>
+
+                <section id="social-logged-panel" class="panel-card social-logged-panel hidden">
+                    <div class="section-header">
+                        <div>
+                            <h4 id="social-current-name">Conectado</h4>
+                            <p id="social-current-handle" class="helper-text"></p>
+                        </div>
+                        <button type="button" id="social-logout-btn" class="secondary-btn" onclick="socialLogout()">Cerrar sesión</button>
+                    </div>
+                </section>
+                <p id="social-status" class="helper-text" role="status" aria-live="polite"></p>
+
+                <div id="social-features-panel" class="social-layout hidden">
+                    <section class="panel-card social-friends-panel">
+                        <h4>Buscar jugador</h4>
+                        <div class="form-row">
+                            <input type="text" id="friend-username-input" maxlength="16" placeholder="Nickname exacto" aria-label="Nickname para agregar">
+                            <button type="button" id="send-friend-request-btn" class="install-btn" onclick="sendFriendRequest()">Enviar solicitud</button>
+                        </div>
+
+                        <h4>Solicitudes recibidas</h4>
+                        <div id="friend-requests-incoming" class="social-list"></div>
+                        <h4>Solicitudes enviadas</h4>
+                        <div id="friend-requests-outgoing" class="social-list"></div>
+                        <div class="section-header social-friends-heading">
+                            <h4>Tu círculo</h4>
+                            <span id="social-friend-count" class="helper-text"></span>
+                        </div>
+                        <div class="social-friends-toolbar">
+                            <input type="search" id="social-friend-search" placeholder="Buscar por nombre o nota..." aria-label="Buscar amigos" oninput="renderSocialFriends()">
+                            <select id="social-friend-filter" aria-label="Filtrar amigos" onchange="renderSocialFriends()">
+                                <option value="all">Todos</option>
+                                <option value="online">En línea</option>
+                                <option value="circle">Círculo cercano</option>
+                            </select>
+                        </div>
+                        <p class="helper-text">Fija a tus favoritos y crea notas personales; quedan en la configuración local de tu cuenta del launcher.</p>
+                        <div id="social-friends-list" class="social-list"></div>
+                    </section>
+
+                    <section class="panel-card social-chat-panel">
+                        <h4 id="social-chat-title">Chat privado</h4>
+                        <p class="helper-text">Solo puedes escribir a amigos aceptados. El filtro bloquea algunas groserías y envía los intentos detectados a revisión privada.</p>
+                        <div id="social-chat-messages" class="social-chat-messages" aria-live="polite"></div>
+                        <div class="form-row">
+                            <input type="text" id="social-chat-input" maxlength="2000" placeholder="Escribe un mensaje..." aria-label="Mensaje para tu amigo">
+                            <button type="button" id="social-send-message-btn" class="install-btn" onclick="sendSocialMessage()">Enviar</button>
+                        </div>
+                        <div class="social-private-note">
+                            <div>
+                                <h5>Tu recuerdo privado</h5>
+                                <p class="helper-text">Solo se guarda localmente para tu cuenta del launcher; no se comparte con tu amigo ni se sube a Supabase.</p>
+                            </div>
+                            <textarea id="social-friend-note" maxlength="200" placeholder="Ej.: juega survival y le gusta construir..." aria-label="Nota privada sobre el amigo" disabled></textarea>
+                            <button type="button" id="social-friend-note-save" class="secondary-btn" onclick="saveSocialFriendNote()" disabled>Guardar nota</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- VISTA: SUGERENCIAS DE LA COMUNIDAD -->
+            <div id="tab-sugerencias" class="tab-view">
+                <div class="section-header">
+                    <div>
+                        <h3>Ideas de la comunidad</h3>
+                        <p class="helper-text">Propón mejoras, comparte descubrimientos y apoya las ideas que te gustaría ver.</p>
+                    </div>
+                    <button type="button" class="secondary-btn" onclick="refreshSuggestionBoard()">Actualizar ideas</button>
+                </div>
+                <p id="suggestion-status" class="helper-text" role="status" aria-live="polite">Inicia sesión en Amigos para participar en la comunidad.</p>
+
+                <div class="suggestions-layout">
+                    <section class="panel-card suggestion-submit-panel">
+                        <h4>Trae una idea al launcher</h4>
+                        <p class="helper-text">Las nuevas ideas quedan pendientes de revisión. El filtro bloquea algunas groserías y envía los intentos detectados a revisión privada.</p>
+                        <input type="text" id="suggestion-title" maxlength="80" placeholder="Título corto (5-80 caracteres)" aria-label="Título de la sugerencia">
+                        <select id="suggestion-category" aria-label="Categoría de la sugerencia">
+                            <option value="launcher">Mejora del launcher</option>
+                            <option value="mods">Mods</option>
+                            <option value="modpacks">Modpacks</option>
+                            <option value="shaders">Shaders y recursos</option>
+                            <option value="servers">Servidores</option>
+                            <option value="friends">Amigos y comunidad</option>
+                            <option value="music">Música</option>
+                            <option value="other">Otra idea</option>
+                        </select>
+                        <textarea id="suggestion-details" maxlength="500" placeholder="Cuéntanos cómo funcionaría y por qué estaría genial (10-500 caracteres)..." aria-label="Detalles de la sugerencia"></textarea>
+                        <button type="button" id="suggestion-submit-btn" class="install-btn" onclick="submitCommunitySuggestion()" disabled>Enviar para revisión</button>
+                        <p id="suggestion-form-status" class="helper-text" role="status"></p>
+                    </section>
+
+                    <section class="panel-card suggestion-board-panel">
+                        <div class="section-header">
+                            <h4>Tablón comunitario</h4>
+                            <select id="suggestion-category-filter" aria-label="Filtrar sugerencias" onchange="renderSuggestionFeed()">
+                                <option value="all">Todas las categorías</option>
+                                <option value="launcher">Launcher</option>
+                                <option value="mods">Mods</option>
+                                <option value="modpacks">Modpacks</option>
+                                <option value="shaders">Shaders y recursos</option>
+                                <option value="servers">Servidores</option>
+                                <option value="friends">Amigos</option>
+                                <option value="music">Música</option>
+                                <option value="other">Otras</option>
+                            </select>
+                        </div>
+                        <div id="suggestion-list" class="suggestion-list"></div>
+                    </section>
+                </div>
+
+                <section class="panel-card suggestion-mods-panel">
+                    <div class="section-header">
+                        <div>
+                            <h4>Descubrimientos de Modrinth</h4>
+                            <p class="helper-text">Mods destacados para explorar; revisa siempre que sean compatibles con tu versión.</p>
+                        </div>
+                        <button type="button" class="secondary-btn" onclick="loadSuggestionMods()">Buscar recomendaciones</button>
+                    </div>
+                    <p id="suggestion-mod-status" class="helper-text" role="status">Abre esta pestaña para buscar mods destacados.</p>
+                    <div id="suggestion-mods-grid" class="mods-grid"></div>
+                </section>
+            </div>
+
+            <div id="tab-administracion" class="tab-view">
+                <div class="section-header">
+                    <div>
+                        <h3>Panel de administración</h3>
+                        <p class="helper-text">Moderación privada de la comunidad y gestión segura de permisos.</p>
+                    </div>
+                    <button type="button" class="secondary-btn" onclick="loadAdminPanel()">Actualizar panel</button>
+                </div>
+                <p id="admin-status" class="helper-text" role="status" aria-live="polite">Inicia sesión con una cuenta autorizada.</p>
+                <div class="admin-summary">
+                    <section class="admin-stat-card"><span>Tu rol</span><strong id="admin-role">—</strong></section>
+                    <section class="admin-stat-card"><span>Sugerencias pendientes</span><strong id="admin-pending-suggestion-count">0</strong></section>
+                    <section class="admin-stat-card"><span>Reportes pendientes</span><strong id="admin-pending-event-count">0</strong></section>
+                </div>
+                <div class="admin-queues">
+                    <section class="panel-card">
+                        <h4>Sugerencias por revisar (hasta 100)</h4>
+                        <div id="admin-suggestions" class="admin-list"></div>
+                    </section>
+                    <section class="panel-card">
+                        <h4>Intentos bloqueados recientes (hasta 100)</h4>
+                        <p class="helper-text">El texto de estos intentos es privado y solo aparece a administradores autorizados.</p>
+                        <div id="admin-events" class="admin-list"></div>
+                    </section>
+                </div>
+                <section id="admin-owner-controls" class="panel-card hidden">
+                    <div>
+                        <h4>Administradores de la comunidad</h4>
+                        <p class="helper-text">Agrega o quita moderadores usando el UUID de su cuenta social. Solo el propietario puede cambiar permisos o suspender cuentas.</p>
+                    </div>
+                    <div id="admin-list" class="admin-list"></div>
+                    <div class="admin-role-controls">
+                        <input type="text" id="admin-user-uuid" maxlength="36" placeholder="UUID de cuenta social" aria-label="UUID de cuenta para administrar">
+                        <button type="button" class="install-btn" onclick="changeModeratorRole(true)">Dar permisos de moderador</button>
+                        <button type="button" class="secondary-btn" onclick="changeModeratorRole(false)">Quitar permisos</button>
+                    </div>
+                    <p class="helper-text">Los moderadores pueden revisar contenido y aprobar o rechazar sugerencias; no pueden gestionar administradores ni suspender cuentas.</p>
+                    <h4>Cuentas sociales suspendidas</h4>
+                    <p class="helper-text">La suspensión bloquea Amigos, chat y sugerencias. No bloquea el juego offline.</p>
+                    <div id="admin-suspended-list" class="admin-list"></div>
+                    <div class="admin-role-controls">
+                        <input type="text" id="admin-suspension-reason" maxlength="500" placeholder="Motivo obligatorio para suspender (1-500 caracteres)" aria-label="Motivo de suspensión">
+                        <button type="button" class="install-btn" onclick="changeSocialSuspension(true)">Suspender cuenta social</button>
+                        <button type="button" class="secondary-btn" onclick="changeSocialSuspension(false)">Reactivar cuenta social</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- VISTA: MÚSICA Y YOUTUBE -->
+            <div id="tab-musica" class="tab-view">
+                <div class="section-header">
+                    <h3>Tu biblioteca musical</h3>
+                    <button type="button" class="secondary-btn" onclick="refreshMusicLibrary()">Actualizar archivos locales</button>
+                </div>
+                <p class="helper-text">Agrega archivos MP3, WAV u OGG a la carpeta music del launcher, o guarda enlaces de videos oficiales de YouTube. El launcher no descarga música.</p>
+                <div class="music-library-layout">
+                    <section class="panel-card music-library-panel">
+                        <div class="music-library-toolbar">
+                            <input type="search" id="music-search" placeholder="Buscar en tu biblioteca..." aria-label="Buscar música" oninput="renderMusicLibrary()">
+                            <select id="music-playlist-filter" aria-label="Filtrar biblioteca" onchange="renderMusicLibrary()">
+                                <option value="all">Toda la biblioteca</option>
+                                <option value="favorites">Favoritos</option>
+                            </select>
+                        </div>
+                        <div class="music-playlist-tools">
+                            <input type="text" id="music-playlist-name" maxlength="40" placeholder="Nombre de playlist..." aria-label="Nombre de playlist">
+                            <button type="button" id="create-music-playlist-btn" class="secondary-btn" onclick="createMusicPlaylist()">Crear playlist</button>
+                            <select id="music-playlist-target" aria-label="Playlist para agregar canciones" onchange="renderMusicLibrary()">
+                                <option value="">Agregar a playlist...</option>
+                            </select>
+                        </div>
+                        <p id="music-library-status" class="helper-text" role="status">Carga tu música local o agrega un enlace de YouTube.</p>
+                        <div id="music-library-list" class="music-library-list"></div>
+                    </section>
+
+                    <section class="panel-card music-youtube-panel">
+                        <h4>Guardar música de YouTube</h4>
+                        <input type="text" id="youtube-track-title" placeholder="Nombre para identificar el video" aria-label="Nombre de la canción o video">
+                        <input type="url" id="youtube-library-url" placeholder="https://www.youtube.com/watch?v=..." aria-label="Enlace oficial de YouTube">
+                        <button type="button" id="save-youtube-track-btn" class="install-btn" onclick="saveYouTubeTrack()">Guardar en biblioteca</button>
+                        <p id="yt-status" class="helper-text">Se reproducirá en el reproductor oficial incrustado; no se descarga el audio.</p>
+                        <div id="platform-embed-box" class="embed-box"></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <div id="tutorial-modal" class="tutorial-backdrop hidden" role="dialog" aria-modal="false" aria-labelledby="tutorial-step-title">
+            <div id="tutorial-spotlight" class="tutorial-spotlight" aria-hidden="true"></div>
+            <section class="tutorial-card" aria-describedby="tutorial-step-description">
+                <header class="tutorial-header">
+                    <div>
+                        <span class="tutorial-kicker">GUÍA DEL LAUNCHER</span>
+                        <h2 id="tutorial-step-title">Inicio: versión y memoria</h2>
+                    </div>
+                    <button type="button" class="tutorial-close-btn" aria-label="Cerrar tutorial" onclick="closeTutorial()">×</button>
+                </header>
+                <div class="tutorial-progress-meta">
+                    <span id="tutorial-section-label">Inicio · 1/9</span>
+                    <strong id="tutorial-step-count">1 / 40</strong>
+                </div>
+                <div class="tutorial-progress-track">
+                    <div id="tutorial-progress-fill" class="tutorial-progress-fill"></div>
+                </div>
+                <div id="tutorial-indicators" class="tutorial-indicators" aria-label="Pasos del tutorial"></div>
+                <p id="tutorial-step-description" class="tutorial-description"></p>
+                <p id="tutorial-step-hint" class="tutorial-step-hint"></p>
+                <div class="tutorial-preferences">
+                    <label>
+                        <input id="hide-tutorial-checkbox" type="checkbox" onchange="saveTutorialPreference(this.checked)">
+                        No mostrar al iniciar
+                    </label>
+                    <span id="tutorial-save-status" role="status"></span>
+                </div>
+                <footer class="tutorial-actions">
+                    <button type="button" id="tutorial-previous-btn" class="secondary-btn" onclick="previousTutorialStep()">Anterior</button>
+                    <button type="button" id="tutorial-go-btn" class="secondary-btn" onclick="focusTutorialTarget()">Enfocar control</button>
+                    <button type="button" id="tutorial-next-btn" class="install-btn" onclick="nextTutorialStep()">Siguiente</button>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <footer class="music-bar">
+        <div class="song-info">
+            <div class="equalizer" id="equalizer">
+                <span></span><span></span><span></span><span></span>
+            </div>
+            <div>
+                <span class="music-tag" id="track-source">Reproductor Integrado</span>
+                <strong id="song-title">Sin canciones cargadas</strong>
+            </div>
+        </div>
+        <div class="player-controls">
+            <button type="button" id="prev-song-btn" onclick="prevSong()" title="Anterior">⏮</button>
+            <button type="button" id="play-pause-btn" onclick="togglePlay()" title="Reproducir o Pausar">▶</button>
+            <button type="button" id="next-song-btn" onclick="nextSong()" title="Siguiente">⏭</button>
+        </div>
+        <div class="volume-control">
+            <span>🔊</span>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5" aria-label="Volumen">
+        </div>
+        <audio id="audio-player"></audio>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

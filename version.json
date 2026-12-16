@@ -1,0 +1,10 @@
+{
+  "version": "2.3.1",
+  "repository": "penayoav-rgb/kraynor-launcher",
+  "notes": "Instalador de Windows con desinstalación integrada, menú renovado y nuevas opciones para configurar mundos de servidor.",
+  "download_url": "",
+  "sha256": "",
+  "source_download_url": "",
+  "source_sha256": "",
+  "cleanup_paths": []
+}
