@@ -2,7 +2,7 @@
   #define MyAppVersion "2.3.1"
 #endif
 
-#define MyAppName "KRAYNOR Launcher"
+#define MyAppName "KRAYNOR"
 #define MyAppExeName "KRAYNOR.exe"
 
 [Setup]
@@ -41,4 +41,22 @@ Name: "{autoprograms}\{#MyAppName}\Desinstalar KRAYNOR"; Filename: "{uninstallex
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--installed"; Description: "Iniciar KRAYNOR Launcher"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--installed"; Description: "Iniciar KRAYNOR"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  SetupExecutable: String;
+  CommandLine: String;
+  ResultCode: Integer;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    SetupExecutable := ParamStr(0);
+    if SetupExecutable <> '' then
+    begin
+      CommandLine := '/D /C timeout /T 3 /NOBREAK >NUL & del /F /Q "' + SetupExecutable + '"';
+      Exec(ExpandConstant('{cmd}'), CommandLine, '', SW_HIDE, ewNoWait, ResultCode);
+    end;
+  end;
+end;

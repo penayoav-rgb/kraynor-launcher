@@ -23,6 +23,8 @@ import requests
 import webview
 import minecraft_launcher_lib
 
+from launcher_updater import LauncherUpdater
+
 def _resource_dir():
     if getattr(sys, "frozen", False):
         return getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
@@ -68,6 +70,15 @@ class LauncherAPI:
         self.skins_dir = os.path.join(self.mc_dir, "skins")
         self.instances_file = os.path.join(self.base_dir, "instances.json")
         self.updates_dir = os.path.join(self.base_dir, "_update_tmp")
+        self.launcher_updater = LauncherUpdater(
+            base_dir=self.base_dir,
+            current_version=LAUNCHER_VERSION,
+            release_info=RELEASE_INFO,
+            manifest_url=UPDATE_MANIFEST_URL,
+            is_minecraft_running=self.is_minecraft_running,
+            emit_progress=lambda status, percent: self._emit_update_progress(status, percent),
+            fail_update=lambda message: self._report_launcher_update_failure(message),
+        )
         os.makedirs(self.mc_dir, exist_ok=True)
         os.makedirs(os.path.join(self.mc_dir, "mods"), exist_ok=True)
         os.makedirs(self.skins_dir, exist_ok=True)
@@ -792,8 +803,7 @@ class LauncherAPI:
 
     # --- AUTOACTUALIZADOR DEL LAUNCHER ---
     def check_launcher_update(self):
-        with self._update_check_lock:
-            return self._check_launcher_update_locked()
+        return self.launcher_updater.check()
 
     def _check_launcher_update_locked(self):
         try:
@@ -972,6 +982,9 @@ class LauncherAPI:
             return bool(self._minecraft_processes or self._minecraft_launches)
 
     def apply_launcher_update(self, download_url, cleanup_paths=None, sha256=""):
+        return self.launcher_updater.apply(download_url, cleanup_paths, sha256)
+
+    def _legacy_apply_launcher_update(self, download_url, cleanup_paths=None, sha256=""):
         with self._minecraft_lock:
             self._minecraft_processes = [
                 process for process in self._minecraft_processes
@@ -1206,6 +1219,11 @@ finally {
             safe_text = json.dumps(status_text)
             safe_percent = min(100, max(0, int(percent)))
             window.evaluate_js(f"updateLauncherProgress({safe_text}, {safe_percent})")
+
+    def _report_launcher_update_failure(self, message):
+        if window:
+            safe_message = json.dumps(str(message))
+            window.evaluate_js(f"failLauncherUpdate({safe_message})")
 
     def search_modrinth(self, query="", project_type="mod"):
         url = "https://api.modrinth.com/v2/search"
@@ -2348,7 +2366,14 @@ finally {
                     command.extend(["--server", server_ip.strip(), "--port", "25565"])
 
                 self._emit_progress(f"¡Minecraft {version} iniciado!", 100, 100)
-                process = subprocess.Popen(command)
+                hidden_window_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
+                process = subprocess.Popen(
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=hidden_window_flags,
+                )
                 with self._minecraft_lock:
                     self._minecraft_processes.append(process)
                     self._minecraft_launches -= 1
