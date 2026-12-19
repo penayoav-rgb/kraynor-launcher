@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "2.3.1"
+  #define MyAppVersion "2.4.0"
 #endif
 
 #define MyAppName "KRAYNOR"
@@ -52,11 +52,14 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    SetupExecutable := ParamStr(0);
+    SetupExecutable := ExpandConstant('{srcexe}');
     if SetupExecutable <> '' then
     begin
       CommandLine := '/D /C timeout /T 3 /NOBREAK >NUL & del /F /Q "' + SetupExecutable + '"';
-      Exec(ExpandConstant('{cmd}'), CommandLine, '', SW_HIDE, ewNoWait, ResultCode);
+      if not Exec(ExpandConstant('{cmd}'), CommandLine, '', SW_HIDE, ewNoWait, ResultCode) then
+        Log('Could not start the installer cleanup command: ' + SysErrorMessage(ResultCode))
+      else
+        Log('Started the installer cleanup command.');
     end;
   end;
 end;
