@@ -14,7 +14,7 @@ Launcher en español para Minecraft Java, con perfiles, mods, servidores y actua
 - Perfiles de juego con versiones y memoria configurables.
 - Compatibilidad con loaders y mods.
 - Herramientas para crear y administrar servidores.
-- Instalador de Windows con accesos directos y desinstalación desde el menú Inicio o Aplicaciones instaladas.
+- Instalador de Windows que deja `KRAYNOR.exe`, se elimina al terminar y ofrece accesos directos y desinstalación desde el menú Inicio o Aplicaciones instaladas.
 - Tutorial integrado y comprobación periódica de actualizaciones.
 - Importa tus propios mods `.jar` desde tu PC a la biblioteca local, sin subirlos a Internet.
 - Servidores con opciones de semilla, modo hardcore, estructuras y bloques de comandos.
