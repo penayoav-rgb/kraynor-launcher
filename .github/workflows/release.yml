@@ -102,7 +102,7 @@ jobs:
           $releaseBase = "https://github.com/$repository/releases/download/$tag"
           $manifest = @{
             version = $version
-            notes = "Instalador de Windows con desinstalación integrada, menú renovado y nuevas opciones para configurar mundos de servidor."
+            notes = "Conexión al backend nuevo de Amigos y Sugerencias y mejoras de instalación."
             download_url = "$releaseBase/$exeName"
             sha256 = $exeHash
             installer_download_url = "$releaseBase/$installerName"

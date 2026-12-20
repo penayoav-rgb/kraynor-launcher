@@ -43,10 +43,10 @@ def _load_release_info():
 
 
 RELEASE_INFO = _load_release_info()
-LAUNCHER_VERSION = str(RELEASE_INFO.get("version", "2.4.0"))
+LAUNCHER_VERSION = str(RELEASE_INFO.get("version", "2.4.1"))
 UPDATE_MANIFEST_URL = os.environ.get("KRAYNOR_UPDATE_URL", "")
-SUPABASE_URL = "https://napaejcaeimclnlpwoyj.supabase.co"
-SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6OtEDTd4L-VaNszjN6ZW6w_6ITkq1_Z"
+SUPABASE_URL = "https://wfhbijliafksphilblxt.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_3zWUt8ZXmM79pX4S1lt8Hg_1r2YYnHP"
 
 window = None
 

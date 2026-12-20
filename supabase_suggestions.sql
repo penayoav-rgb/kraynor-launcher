@@ -1,6 +1,46 @@
 -- Run this migration in the Supabase SQL Editor for the KRAYNOR project.
 -- Afterward, add your Auth user UUID as the initial owner using the SQL at the end.
 
+create table if not exists public.profiles (
+    id uuid primary key references auth.users(id) on delete cascade,
+    username text not null unique check (username ~ '^[a-z0-9_]{3,16}$'),
+    display_name text not null check (char_length(btrim(display_name)) between 1 and 32),
+    bio text not null default '' check (char_length(bio) <= 280),
+    last_seen_at timestamptz not null default now(),
+    created_at timestamptz not null default now()
+);
+
+create table if not exists public.friend_requests (
+    id uuid primary key default gen_random_uuid(),
+    sender_id uuid not null references public.profiles(id) on delete cascade,
+    receiver_id uuid not null references public.profiles(id) on delete cascade,
+    status text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+    created_at timestamptz not null default now(),
+    check (sender_id <> receiver_id)
+);
+
+create table if not exists public.messages (
+    id uuid primary key default gen_random_uuid(),
+    sender_id uuid not null references public.profiles(id) on delete cascade,
+    recipient_id uuid not null references public.profiles(id) on delete cascade,
+    body text not null check (char_length(btrim(body)) between 1 and 2000),
+    created_at timestamptz not null default now(),
+    check (sender_id <> recipient_id)
+);
+
+create unique index if not exists launcher_friend_requests_unique_active_pair_idx
+    on public.friend_requests (
+        least(sender_id, receiver_id),
+        greatest(sender_id, receiver_id)
+    )
+    where status in ('pending', 'accepted');
+create index if not exists launcher_friend_requests_sender_created_idx
+    on public.friend_requests (sender_id, created_at desc);
+create index if not exists launcher_friend_requests_receiver_created_idx
+    on public.friend_requests (receiver_id, created_at desc);
+create index if not exists launcher_messages_conversation_created_idx
+    on public.messages (sender_id, recipient_id, created_at);
+
 create table if not exists public.launcher_suggestions (
     id uuid primary key default gen_random_uuid(),
     author_id uuid not null references auth.users(id) on delete cascade,
@@ -119,6 +159,36 @@ begin
 end;
 $$;
 
+create or replace function public.respond_to_friend_request(
+    p_request_id uuid,
+    p_accept boolean
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    if auth.uid() is null then
+        raise exception using errcode = '42501', message = 'Authentication required';
+    end if;
+    if p_accept is null then
+        raise exception using errcode = '22023', message = 'Invalid friend request response';
+    end if;
+
+    update public.friend_requests
+    set status = case when p_accept then 'accepted' else 'rejected' end
+    where id = p_request_id
+      and receiver_id = auth.uid()
+      and status = 'pending';
+
+    if not found then
+        raise exception using errcode = 'P0002', message = 'Pending friend request not found';
+    end if;
+    return true;
+end;
+$$;
+
 revoke all on function public.launcher_is_social_suspended(uuid) from public, anon, authenticated;
 revoke all on function public.reject_suspended_message_recipient() from public, anon, authenticated;
 revoke all on function public.reject_suspended_friend_request_recipient() from public, anon, authenticated;
@@ -145,6 +215,82 @@ create policy "Block suspended social users"
     for all to authenticated
     using (not public.launcher_current_user_is_suspended())
     with check (not public.launcher_current_user_is_suspended());
+
+drop policy if exists "Authenticated users can view social profiles" on public.profiles;
+create policy "Authenticated users can view social profiles"
+    on public.profiles
+    for select to authenticated
+    using (true);
+
+drop policy if exists "Users can create their own social profile" on public.profiles;
+create policy "Users can create their own social profile"
+    on public.profiles
+    for insert to authenticated
+    with check (id = (select auth.uid()));
+
+drop policy if exists "Users can update their own presence" on public.profiles;
+create policy "Users can update their own presence"
+    on public.profiles
+    for update to authenticated
+    using (id = (select auth.uid()))
+    with check (id = (select auth.uid()));
+
+drop policy if exists "Users can read their own friend requests" on public.friend_requests;
+create policy "Users can read their own friend requests"
+    on public.friend_requests
+    for select to authenticated
+    using (sender_id = (select auth.uid()) or receiver_id = (select auth.uid()));
+
+drop policy if exists "Users can send friend requests" on public.friend_requests;
+create policy "Users can send friend requests"
+    on public.friend_requests
+    for insert to authenticated
+    with check (
+        sender_id = (select auth.uid())
+        and receiver_id <> (select auth.uid())
+        and status = 'pending'
+    );
+
+drop policy if exists "Users can cancel their outgoing pending requests" on public.friend_requests;
+create policy "Users can cancel their outgoing pending requests"
+    on public.friend_requests
+    for delete to authenticated
+    using (sender_id = (select auth.uid()) and status = 'pending');
+
+drop policy if exists "Friends can read their conversation" on public.messages;
+create policy "Friends can read their conversation"
+    on public.messages
+    for select to authenticated
+    using (
+        (sender_id = (select auth.uid()) or recipient_id = (select auth.uid()))
+        and exists (
+            select 1
+            from public.friend_requests
+            where status = 'accepted'
+              and (
+                  (sender_id = messages.sender_id and receiver_id = messages.recipient_id)
+                  or (sender_id = messages.recipient_id and receiver_id = messages.sender_id)
+              )
+        )
+    );
+
+drop policy if exists "Friends can send messages to each other" on public.messages;
+create policy "Friends can send messages to each other"
+    on public.messages
+    for insert to authenticated
+    with check (
+        sender_id = (select auth.uid())
+        and sender_id <> recipient_id
+        and exists (
+            select 1
+            from public.friend_requests
+            where status = 'accepted'
+              and (
+                  (sender_id = messages.sender_id and receiver_id = messages.recipient_id)
+                  or (sender_id = messages.recipient_id and receiver_id = messages.sender_id)
+              )
+        )
+    );
 
 drop policy if exists "Block suspended social users" on public.launcher_suggestions;
 create policy "Block suspended social users"
@@ -191,6 +337,12 @@ create policy "Users can submit pending suggestions"
 
 grant select on public.launcher_suggestions to authenticated;
 revoke insert on public.launcher_suggestions from authenticated;
+revoke all on public.profiles, public.friend_requests, public.messages from anon, authenticated;
+grant select, insert on public.profiles to authenticated;
+grant update (last_seen_at) on public.profiles to authenticated;
+grant select, insert, delete on public.friend_requests to authenticated;
+grant select, insert on public.messages to authenticated;
+grant all on public.profiles, public.friend_requests, public.messages to service_role;
 grant usage on schema public to authenticated;
 grant all on public.launcher_suggestions, public.launcher_suggestion_votes, public.launcher_moderation_events to service_role;
 
@@ -695,6 +847,7 @@ end;
 $$;
 
 revoke all on function public.contains_prohibited_language(text) from public, anon, authenticated;
+revoke all on function public.respond_to_friend_request(uuid, boolean) from public, anon;
 revoke all on function public.check_and_log_prohibited_content(text, text) from public, anon;
 revoke all on function public.submit_launcher_suggestion(text, text, text) from public, anon;
 revoke all on function public.reject_prohibited_chat_message() from public, anon, authenticated;
@@ -706,6 +859,7 @@ revoke all on function public.admin_review_launcher_event(uuid, text, text) from
 revoke all on function public.admin_set_launcher_moderator(uuid, boolean) from public, anon;
 revoke all on function public.admin_set_launcher_social_suspension(uuid, boolean, text) from public, anon;
 grant execute on function public.check_and_log_prohibited_content(text, text) to authenticated;
+grant execute on function public.respond_to_friend_request(uuid, boolean) to authenticated;
 grant execute on function public.submit_launcher_suggestion(text, text, text) to authenticated;
 grant execute on function public.get_launcher_suggestions() to authenticated;
 grant execute on function public.toggle_launcher_suggestion_vote(uuid) to authenticated;
